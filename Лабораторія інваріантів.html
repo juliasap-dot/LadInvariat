@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Лабораторія інваріантів</title>
+<meta name="claude:search" content="Інтерактивна лабораторія інваріантів для шкільної математики: гра з числами на дошці, шахівниця з доміно, зсув параболи та подібні трикутники. Користувач змінює об’єкт і бачить, яка величина лишається сталою.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f8fc;--card:#fff;--ink:#172554;--line:#d5ddef;--red:#c0262d;--dark:#31406b;--lite:#e7ecf8;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14233a;--card:#1b2d49;--ink:#eef2ff;--line:#3a5075;--red:#ff9a8d;--dark:#0b1526;--lite:#8796b8}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14233a;--card:#1b2d49;--ink:#eef2ff;--line:#3a5075;--red:#ff9a8d;--dark:#0b1526;--lite:#8796b8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Alegreya,Georgia,serif}
+main{max-width:720px;margin:auto;padding:20px 16px}h1{font-size:2rem;line-height:1.15;margin:0 0 6px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible{outline:3px solid var(--red)}
+.inv{border:3px double var(--red);color:var(--red);padding:10px 14px;margin:14px 0;font-size:1.25rem;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+label{display:block;margin:8px 0}input[type=range]{width:100%;accent-color:var(--red)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;gap:2px}
+#board button{aspect-ratio:1;padding:0;border-radius:2px;border:0;background:var(--lite)}
+#board button.b{background:var(--dark)}#board button.cut{visibility:hidden}
+#board button.used{background:var(--red)}#board button.sel{outline:3px solid var(--red)}
+svg{width:100%;background:var(--card);border:1px solid var(--line)}
+small{display:block;border-top:1px solid var(--line);padding-top:8px;margin-top:16px;font-size:.95rem}
+</style></head><body><main>
+<h1>Лабораторія інваріантів</h1>
+<div>Змінюйте об’єкт і стежте за тим, що не змінюється. Спочатку вгадайте, потім перевірте.</div>
+<nav id="nav"></nav><div id="view"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),names=['Числа на дошці','Доміно','Парабола','Подібність'];
+const pass=(g,t,h,l)=>`<small>Паспорт ⟨𝒢, 𝒯, ℋ, ℒ⟩: ${g}; ${t}; ${h}; рівень ${l}.</small>`;
+let mode=0,nums,sel,used;
+function reset(){nums=Array.from({length:mode?9:10},(_,i)=>i+1);sel=null;drawNums()}
+function join(i,j){const a=nums[i],b=nums[j];nums=nums.filter((_,k)=>k!=i&&k!=j);nums.push(mode?a+b+a*b:Math.abs(a-b));sel=null;drawNums()}
+function drawNums(){
+ $('#nums').innerHTML=nums.map((n,i)=>`<button data-i="${i}" aria-pressed="${sel===i}">${n}</button>`).join('');
+ const s=nums.reduce((x,y)=>x+y,0),p=nums.reduce((x,y)=>x*(y+1),1);
+ $('#meter').innerHTML=mode?`Добуток (x+1) = ${p.toLocaleString('uk')}`:`Сума ${s} — ${s%2?'непарна':'парна'}`;
+ $('#end').textContent=nums.length>1?'':mode?`Залишилося ${nums[0]} = 10! − 1 за будь-якого порядку.`:`Залишилося ${nums[0]}: число непарне, тому 0 отримати неможливо.`;
+}
+const views=[
+()=>{$('#view').innerHTML=`<div class="row"><button id="m0">Заміна на |a − b|</button><button id="m1">Заміна на a + b + ab</button></div>
+<p>Натисніть два числа, щоб замінити їх одним.</p><div class="row" id="nums"></div><div class="inv" id="meter"></div><p id="end"></p>
+<div class="row"><button id="rnd">Випадковий крок</button><button id="again">Почати спочатку</button></div>${pass('арифметичний','заміна двох чисел одним','абсолютний інваріант (парність суми або добуток)',3)}`;
+ const set=m=>{mode=m;$('#m0').setAttribute('aria-pressed',!m);$('#m1').setAttribute('aria-pressed',!!m);reset()};
+ $('#m0').onclick=()=>set(0);$('#m1').onclick=()=>set(1);$('#again').onclick=reset;
+ $('#rnd').onclick=()=>{if(nums.length<2)return;const i=Math.random()*nums.length|0;let j=Math.random()*(nums.length-1)|0;if(j>=i)j++;join(i,j)};
+ $('#nums').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const k=+i;if(sel===null||sel===k){sel=sel===k?null:k;drawNums()}else join(sel,k)};
+ set(0)},
+()=>{$('#view').innerHTML=`<p>Вирізано два протилежні кути. Чи можна покрити решту 31 доміно? Натисніть дві сусідні клітинки.</p><div id="board"></div><div class="inv" id="meter"></div><div class="row"><button id="again">Очистити дошку</button></div>${pass('комбінаторний','викладання доміно','різниця вільних темних і світлих клітинок стала',3)}`;
+ const draw=()=>{let d=0,l=0;$('#board').innerHTML=Array.from({length:64},(_,i)=>{const dark=((i>>3)+i%8)%2,cut=i==0||i==63,u=used.has(i);if(!cut&&!u)dark?d++:l++;return `<button data-i="${i}" aria-label="Ряд ${(i>>3)+1}, стовпець ${i%8+1}" class="${cut?'cut':u?'used':dark?'b':''} ${sel===i?'sel':''}"></button>`}).join('');
+  $('#meter').textContent=`Вільні: темних ${d}, світлих ${l}. Різниця ${d-l}`};
+ const clear=()=>{used=new Set;sel=null;draw()};
+ $('#again').onclick=clear;
+ $('#board').onclick=e=>{const v=e.target.dataset.i;if(v==null)return;const i=+v;if(used.has(i))return;
+  if(sel!==null&&Math.abs((i>>3)-(sel>>3))+Math.abs(i%8-sel%8)==1){used.add(i).add(sel);sel=null}else sel=i;draw()};
+ clear()},
+()=>{$('#view').innerHTML=`<p>y = x² − 2x − 3. Зсуваємо графік уздовж осі Ox.</p><svg viewBox="-10 -6 20 14" role="img" aria-label="Парабола"><path d="M-10 0H10" stroke="var(--line)" stroke-width=".08"/><path id="p" fill="none" stroke="var(--ink)" stroke-width=".15"/><path id="d" stroke="var(--red)" stroke-width=".3"/></svg><label>Зсув: <b id="v"></b><input id="r" type="range" min="-5" max="5" step="0.5" value="0"></label><p id="eq"></p><div class="inv">D = 16, відстань між коренями = 4</div>${pass('алгебраїчний','зсув аргументу','абсолютний інваріант',3)}`;
+ const f=()=>{const h=+$('#r').value;let s='';for(let x=-10;x<=10;x+=.25){const u=x-h,y=u*u-2*u-3;s+=(s?'L':'M')+x+' '+(-y)}$('#p').setAttribute('d',s);$('#d').setAttribute('d',`M${h-1} 0H${h+3}`);$('#v').textContent=h;
+  const b=-2-2*h,c=h*h+2*h-3;$('#eq').textContent=`Коефіцієнти: a = 1, b = ${b}, c = ${c}. Корені: ${h-1} і ${h+3}.`};
+ $('#r').oninput=f;f()},
+()=>{$('#view').innerHTML=`<p>Трикутник 3–4–5 збільшуємо або зменшуємо в k разів.</p><svg viewBox="-.5 -.5 13 10" role="img" aria-label="Подібні трикутники"><path d="M0 9H4V6Z" fill="none" stroke="var(--line)" stroke-width=".1"/><path id="t" fill="none" stroke="var(--ink)" stroke-width=".12"/></svg><label>k = <b id="v"></b><input id="r" type="range" min="0.5" max="3" step="0.25" value="2"></label><p id="eq"></p><div class="inv">Кути: 90°, ≈53,1°, ≈36,9°</div>${pass('геометричний','подібність з коефіцієнтом k','кути абсолютні; периметр (k) і площа (k²) відносні',3)}`;
+ const f=()=>{const k=+$('#r').value,n=x=>x.toLocaleString('uk');$('#t').setAttribute('d',`M0 9H${4*k}V${9-3*k}Z`);$('#v').textContent=n(k);$('#eq').textContent=`Периметр: 12 · ${n(k)} = ${n(12*k)}. Площа: 6 · ${n(k)}² = ${n(6*k*k)}.`};
+ $('#r').oninput=f;f()}];
+$('#nav').innerHTML=names.map((n,i)=>`<button data-t="${i}">${n}</button>`).join('');
+function show(t){document.querySelectorAll('#nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===t));views[t]()}
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t!=null)show(+t)};
+show(0);
+</script></body></html>
